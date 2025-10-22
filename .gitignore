@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+
+# OS files
+*.DS_Store
+*.swp
+
+# dotenv
+.env
+chroma_db/

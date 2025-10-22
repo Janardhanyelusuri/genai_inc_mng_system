@@ -1,0 +1,80 @@
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from chat_history.session_handler import update_global_chat, get_global_chat
+from llm_handler.handler import initiation_handler
+from kb_manager.kb_chunking import debug_kb_status, initialize_kb_if_missing
+
+# Debug current status
+debug_kb_status()
+
+# Force initialize KB if missing
+initialize_kb_if_missing()
+
+# Debug again to confirm
+debug_kb_status()
+
+app = FastAPI()
+
+# Serve static and template files
+templates = Jinja2Templates(directory="templates")
+
+@app.get("/", response_class=HTMLResponse)
+async def get_home(request: Request):
+    """
+    Renders the chat interface (index.html)
+
+    """
+    
+    return templates.TemplateResponse("index.html", {"request": request})
+
+@app.post("/chat", response_class=JSONResponse)
+async def chat_with_bot(user_text: str = Form(...)):
+    """
+    Main chat endpoint with enhanced debugging
+    """
+    try:
+        print(f"\n{'='*50}")
+        print(f"[APP] Received user message: '{user_text}'")
+        
+        # Update chat history
+        update_global_chat("user", user_text)
+        current_chat = get_global_chat()
+        print(f"[APP] Chat history updated. Total messages: {len(current_chat)}")
+
+        # Call main initiation handler
+        print(f"[APP] Calling initiation_handler...")
+        response = initiation_handler(user_text)
+        print(f"[APP] Handler response type: {type(response)}")
+        print(f"[APP] Handler response content: {response}")
+
+        # Extract message to display
+        if isinstance(response, dict):
+            if "last_field" in response:
+                reply = response["last_field"]
+                print(f"[APP] Using last_field: '{reply}'")
+            elif "error" in response:
+                reply = f"Error: {response['error']}"
+                print(f"[APP] Error in response: {reply}")
+            else:
+                reply = "Sorry, I didn't get a proper response."
+                print(f"[APP] No last_field found. Available keys: {list(response.keys())}")
+        else:
+            reply = f"Unexpected response type: {type(response)}"
+            print(f"[APP] Unexpected response type: {type(response)}")
+
+        print(f"[APP] Final reply to user: '{reply}'")
+
+        # Update chat with LLM's reply
+        update_global_chat("llm", reply)
+
+        return {"reply": reply}
+
+    except Exception as e:
+        print(f"[CHAT ENDPOINT ERROR] {e}")
+        import traceback
+        traceback.print_exc()
+        error_msg = "An error occurred while processing your message."
+        update_global_chat("llm", error_msg)
+        return {"reply": error_msg}
