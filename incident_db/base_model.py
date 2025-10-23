@@ -20,10 +20,10 @@ class Incident(Base):
     incident_id = Column(String, primary_key=True, index=True)
     user_demand = Column(Text, nullable=True)
     additional_info = Column(JSON, default={})
-    status = Column(String, default="Pending Info")  # Pending Info / Open / Resolved
+    status = Column(String, default="Pending Info")  
     kb_id = Column(Integer, nullable=True)
     solution_steps = Column(Text, nullable=True)
-    last_asked_field = Column(String, nullable=True)  # last field LLM asked
+    last_asked_field = Column(String, nullable=True)  
     created_on = Column(TIMESTAMP, default=datetime.utcnow)
     updated_on = Column(TIMESTAMP, default=datetime.utcnow, onupdate=datetime.utcnow)
 

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Incident Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card-hover:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-large {
+            max-width: 800px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Navigation Bar -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-cog text-2xl"></i>
+                    <h1 class="text-xl font-bold">Admin Dashboard</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition duration-200">
+                        <i class="fas fa-robot mr-2"></i>User Chat
+                    </a>
+                    <div class="flex items-center space-x-2 bg-blue-700 px-3 py-2 rounded-lg">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Incident Management</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">Incident Management Dashboard</h1>
+                    <p class="text-gray-600">Manage incidents and enrich knowledge base</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="openKBUploadModal()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg">
+                        <i class="fas fa-upload mr-2"></i>Upload KB
+                    </button>
+                    <button onclick="refreshData()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6" id="stats-cards">
+            <!-- Cards will be populated by JavaScript -->
+        </div>
+
+        <!-- Filter and Controls -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex flex-wrap gap-4 items-center">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
+                    <select id="status-filter" onchange="filterIncidents()" class="border border-gray-300 rounded-md px-3 py-2">
+                        <option value="all">All Incidents</option>
+                        <option value="Pending Info">Pending Info</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Open">Open</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+                <div class="ml-auto">
+                    <span id="filter-info" class="text-sm text-gray-600"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Incidents Table -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-800">All Incidents</h2>
+                <div class="text-sm text-gray-600" id="incident-count">
+                    <!-- Count will be populated -->
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white">
+                    <thead>
+                        <tr class="bg-gray-200 text-gray-700">
+                            <th class="py-3 px-4 text-left">Incident ID</th>
+                            <th class="py-3 px-4 text-left">User Demand</th>
+                            <th class="py-3 px-4 text-left">Status</th>
+                            <th class="py-3 px-4 text-left">KB ID</th>
+                            <th class="py-3 px-4 text-left">Created At</th>
+                            <th class="py-3 px-4 text-left">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidents-table-body">
+                        <!-- Table rows will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incident Details Modal -->
+    <div id="incident-modal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold" id="modal-title">Incident Details</h3>
+                <button onclick="closeModal('incident-modal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="incident-details">
+                <!-- Details will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Enrich KB Modal -->
+    <div id="enrich-kb-modal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Enrich Knowledge Base</h3>
+                <button onclick="closeModal('enrich-kb-modal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="enrich-kb-form" onsubmit="enrichKB(event)">
+                <input type="hidden" id="enrich-incident-id">
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Use Case</label>
+                        <input type="text" id="use-case" required 
+                               class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Required Info (one per line)</label>
+                        <textarea id="required-info" required rows="4"
+                                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
+                                  placeholder="Operating System&#10;Error Message&#10;Account Type"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Enter each required information field on a new line</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Solution Steps (one per line)</label>
+                        <textarea id="solution-steps" required rows="6"
+                                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
+                                  placeholder="1. Check internet connectivity&#10;2. Verify application version&#10;3. Clear cache and restart"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Enter each solution step on a new line</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">KB ID (optional)</label>
+                        <input type="number" id="kb-id" 
+                               class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
+                               placeholder="Auto-generate if empty">
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('enrich-kb-modal')" 
+                            class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600">
+                        <i class="fas fa-plus mr-2"></i>Add to KB
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KB Upload Modal -->
+    <div id="kb-upload-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Upload Knowledge Base</h3>
+                <button onclick="closeModal('kb-upload-modal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="mb-4 p-4 bg-blue-50 rounded-lg">
+                <h4 class="font-semibold text-blue-800 mb-2">Current KB Status</h4>
+                <div id="kb-status-info">
+                    <!-- KB status will be populated here -->
+                </div>
+            </div>
+            
+            <form id="kb-upload-form" onsubmit="uploadKBFile(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select KB File (.txt)</label>
+                        <input type="file" id="kb-file" accept=".txt" required
+                               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <p class="text-xs text-gray-500 mt-1">Upload a .txt file to replace the current knowledge base</p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('kb-upload-modal')" 
+                            class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="px-4 py-2 bg-purple-500 text-white rounded-md hover:bg-purple-600">
+                        <i class="fas fa-upload mr-2"></i>Upload & Replace
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentIncidents = [];
+        let currentFilter = 'all';
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardData();
+            loadKBStatus();
+        });
+
+        async function loadDashboardData() {
+            try {
+                const url = currentFilter === 'all' ? '/api/admin/incidents' : `/api/admin/incidents?status=${currentFilter}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                currentIncidents = data.incidents;
+                updateStatistics(data.statistics, data.total_incidents);
+                updateIncidentsTable(data.incidents);
+                updateFilterInfo(data.current_filter, data.total_incidents);
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                alert('Error loading dashboard data');
+            }
+        }
+
+        async function loadKBStatus() {
+            try {
+                const response = await fetch('/api/admin/kb/status');
+                const data = await response.json();
+                
+                const statusInfo = document.getElementById('kb-status-info');
+                if (data.exists) {
+                    const lastModified = data.last_modified ? new Date(data.last_modified * 1000).toLocaleString() : 'Unknown';
+                    statusInfo.innerHTML = `
+                        <p><strong>File:</strong> ${data.file_path}</p>
+                        <p><strong>Size:</strong> ${(data.file_size / 1024).toFixed(2)} KB</p>
+                        <p><strong>Last Modified:</strong> ${lastModified}</p>
+                    `;
+                } else {
+                    statusInfo.innerHTML = '<p class="text-red-600">KB file not found</p>';
+                }
+            } catch (error) {
+                console.error('Error loading KB status:', error);
+            }
+        }
+
+        function updateStatistics(stats, total) {
+            const statsContainer = document.getElementById('stats-cards');
+            
+            const cardData = [
+                { title: 'Total Incidents', value: total, color: 'bg-blue-500', icon: 'fas fa-list' },
+                { title: 'Pending Info', value: stats['Pending Info'] || 0, color: 'bg-yellow-500', icon: 'fas fa-clock' },
+                { title: 'Open', value: stats.Open || 0, color: 'bg-orange-500', icon: 'fas fa-folder-open' },
+                { title: 'Resolved', value: stats.Resolved || 0, color: 'bg-green-500', icon: 'fas fa-check' }
+            ];
+
+            statsContainer.innerHTML = cardData.map(card => `
+                <div class="card-hover ${card.color} text-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <i class="${card.icon} text-3xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-2xl font-bold">${card.value}</h3>
+                            <p class="text-blue-100">${card.title}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateIncidentsTable(incidents) {
+            const tbody = document.getElementById('incidents-table-body');
+            
+            tbody.innerHTML = incidents.map(incident => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="py-3 px-4 font-mono text-sm">${incident.incident_id}</td>
+                    <td class="py-3 px-4 max-w-xs truncate" title="${incident.user_demand}">${incident.user_demand}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium 
+                            ${incident.status === 'Resolved' ? 'bg-green-100 text-green-800' : 
+                              incident.status === 'Open' ? 'bg-orange-100 text-orange-800' : 
+                              'bg-yellow-100 text-yellow-800'}">
+                            ${incident.status}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        ${incident.kb_id ? 
+                            `<span class="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs">KB:${incident.kb_id}</span>` : 
+                            '<span class="text-gray-400 text-xs">Not in KB</span>'
+                        }
+                    </td>
+                    <td class="py-3 px-4 text-sm">${new Date(incident.created_on).toLocaleString()}</td>
+                    <td class="py-3 px-4">
+                        <div class="flex space-x-2">
+                            <button onclick="viewIncident('${incident.incident_id}')" 
+                                    class="text-blue-600 hover:text-blue-800" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            ${!incident.kb_id ? `
+                            <button onclick="openEnrichKBModal('${incident.incident_id}')" 
+                                    class="text-green-600 hover:text-green-800" title="Add to KB">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateFilterInfo(filter, count) {
+            const filterInfo = document.getElementById('filter-info');
+            const incidentCount = document.getElementById('incident-count');
+            
+            if (filter === 'all') {
+                filterInfo.textContent = `Showing all incidents`;
+            } else {
+                filterInfo.textContent = `Filtered by: ${filter}`;
+            }
+            incidentCount.textContent = `${count} incident(s)`;
+        }
+
+        function filterIncidents() {
+            const filter = document.getElementById('status-filter').value;
+            currentFilter = filter;
+            loadDashboardData();
+        }
+
+        function viewIncident(incidentId) {
+            const incident = currentIncidents.find(i => i.incident_id === incidentId);
+            if (!incident) return;
+
+            const additionalInfo = incident.additional_info || {};
+            
+            document.getElementById('modal-title').textContent = `Incident: ${incident.incident_id}`;
+            document.getElementById('incident-details').innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">User Demand</label>
+                        <p class="mt-1 p-2 bg-gray-50 rounded">${incident.user_demand}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Status</label>
+                        <select id="status-select" onchange="updateStatus('${incident.incident_id}')" 
+                                class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2">
+                            <option value="Pending Info" ${incident.status === 'Pending Info' ? 'selected' : ''}>Pending Info</option>
+                            <option value="Open" ${incident.status === 'Open' ? 'selected' : ''}>Open</option>
+                            <option value="Resolved" ${incident.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Collected Information</label>
+                        <div class="mt-1 p-2 bg-gray-50 rounded max-h-32 overflow-y-auto">
+                            ${Object.entries(additionalInfo).length > 0 ? 
+                                Object.entries(additionalInfo).map(([key, value]) => `
+                                    <div class="mb-2">
+                                        <strong class="text-blue-600">${key}:</strong> 
+                                        <span class="${value ? 'text-gray-800' : 'text-gray-400'}">${value || 'Not collected yet'}</span>
+                                    </div>
+                                `).join('') : 
+                                '<p class="text-gray-400">No information collected yet</p>'
+                            }
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Solution Steps</label>
+                        <textarea id="solution-textarea" rows="6"
+                                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
+                                  placeholder="Enter solution steps...">${incident.solution_steps || ''}</textarea>
+                        <button onclick="updateSolution('${incident.incident_id}')" 
+                                class="mt-2 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                            <i class="fas fa-save mr-2"></i>Update Solution
+                        </button>
+                    </div>
+                    
+                    ${incident.kb_id ? `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Knowledge Base</label>
+                        <p class="mt-1">This incident is linked to KB Entry: <strong>${incident.kb_id}</strong></p>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            openModal('incident-modal');
+        }
+
+        function openEnrichKBModal(incidentId) {
+            const incident = currentIncidents.find(i => i.incident_id === incidentId);
+            if (!incident) return;
+
+            document.getElementById('enrich-incident-id').value = incidentId;
+            document.getElementById('use-case').value = incident.user_demand;
+            
+            // Pre-populate required info from additional_info fields
+            const additionalInfo = incident.additional_info || {};
+            const requiredInfoFields = Object.keys(additionalInfo).filter(key => additionalInfo[key]);
+            const requiredInfoText = requiredInfoFields.length > 0 ? 
+                requiredInfoFields.join('\n') : 'Issue Description\nSystem Information\nError Details';
+            document.getElementById('required-info').value = requiredInfoText;
+            
+            // Pre-populate solution steps if available
+            const solutionSteps = incident.solution_steps || '1. Gather information about the issue\n2. Diagnose the root cause\n3. Implement appropriate solution';
+            document.getElementById('solution-steps').value = solutionSteps;
+            
+            document.getElementById('kb-id').value = '';
+            
+            openModal('enrich-kb-modal');
+        }
+
+        function openKBUploadModal() {
+            loadKBStatus();
+            openModal('kb-upload-modal');
+        }
+
+        async function enrichKB(event) {
+            event.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('incident_id', document.getElementById('enrich-incident-id').value);
+            formData.append('use_case', document.getElementById('use-case').value);
+            formData.append('required_info', JSON.stringify(document.getElementById('required-info').value.split('\n').filter(line => line.trim())));
+            formData.append('solution_steps', JSON.stringify(document.getElementById('solution-steps').value.split('\n').filter(line => line.trim())));
+            formData.append('kb_id', document.getElementById('kb-id').value);
+            
+            try {
+                const response = await fetch('/api/admin/kb/enrich', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('Knowledge base enriched successfully!');
+                    closeModal('enrich-kb-modal');
+                    loadDashboardData(); // Refresh data
+                } else {
+                    alert('Error: ' + result.detail);
+                }
+            } catch (error) {
+                console.error('Error enriching KB:', error);
+                alert('Error enriching knowledge base');
+            }
+        }
+
+        async function uploadKBFile(event) {
+            event.preventDefault();
+            
+            const fileInput = document.getElementById('kb-file');
+            if (!fileInput.files[0]) {
+                alert('Please select a file to upload');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const response = await fetch('/api/admin/kb/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('Knowledge base uploaded and processed successfully!');
+                    closeModal('kb-upload-modal');
+                    loadKBStatus();
+                } else {
+                    alert('Error: ' + result.detail);
+                }
+            } catch (error) {
+                console.error('Error uploading KB:', error);
+                alert('Error uploading knowledge base file');
+            }
+        }
+
+        async function updateStatus(incidentId) {
+            const newStatus = document.getElementById('status-select').value;
+            
+            try {
+                const formData = new FormData();
+                formData.append('status', newStatus);
+                
+                const response = await fetch(`/api/admin/incidents/${incidentId}/status`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    loadDashboardData(); // Refresh data
+                    closeModal('incident-modal');
+                } else {
+                    alert('Error updating status');
+                }
+            } catch (error) {
+                console.error('Error updating status:', error);
+                alert('Error updating status');
+            }
+        }
+
+        async function updateSolution(incidentId) {
+            const solutionText = document.getElementById('solution-textarea').value;
+            
+            try {
+                const formData = new FormData();
+                formData.append('solution_steps', solutionText);
+                
+                const response = await fetch(`/api/admin/incidents/${incidentId}/solution`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    alert('Solution steps updated successfully!');
+                } else {
+                    alert('Error updating solution steps');
+                }
+            } catch (error) {
+                console.error('Error updating solution:', error);
+                alert('Error updating solution steps');
+            }
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'block';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function refreshData() {
+            loadDashboardData();
+            loadKBStatus();
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modals = document.getElementsByClassName('modal');
+            for (let modal of modals) {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

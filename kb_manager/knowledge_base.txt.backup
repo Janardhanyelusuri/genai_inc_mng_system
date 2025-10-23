@@ -1,0 +1,138 @@
+Project Title:
+GenAI-Driven Incident Management System with Knowledge Base and Database Tracking
+Problem Statement:
+In traditional IT service management systems, creating and tracking incidents is often manual and time-consuming. Users raise incidents with incomplete information, forcing IT agents to go back-and-forth asking clarifying questions.
+This project aims to build a self-service incident management platform powered by GenAI where:
+Users interact via a simple UI (no Teams or chat integrations).
+The system maintains a structured database of incidents.
+A knowledge base helps the AI ask relevant questions and guide users in creating meaningful, detailed incident reports.
+Admins can retrieve and analyze incidents through a simple selection interface.
+Solution Overview:
+The solution combines LLM-based query handling, a backend database, and a knowledge base to streamline how incidents are logged and tracked.
+Database → Stores all incident details (incident number, user demand, additional info, timestamps, status).
+Knowledge Base → Stores historical cases with detailed solution approaches. Guides the LLM in asking relevant clarifying questions.
+UI → Simple web form for user to raise incidents and for admins to query incident details.
+LLM Logic → Checks knowledge base first, decides what information is missing, asks for clarifications, then finalizes the incident creation.
+Workflow and Architecture:1. User Query Intake
+User opens the UI and submits a natural language request (e.g., “My Outlook is not opening”).
+LLM takes the query and consults the knowledge base to check if a similar issue exists and what additional details are usually required.
+2. Incident Preprocessing
+System assigns a unique Incident Number (Primary Key):
+Format → INC<YYYYMMDD><RandomDigits> (e.g., INC20250922001).
+A record is created in the database with:
+Incident_ID → Unique key.
+User_Demand → Raw user request.
+Additional_Info → Initially empty.
+Status → “Pending Info”.
+Created_On, Updated_On → Timestamps.
+3. Clarification (LLM-driven Q&A)
+LLM analyzes the knowledge base for similar issues.
+If required information is missing (e.g., for Outlook issue: OS type, account type, error message), the LLM asks the user follow-up questions via the UI.
+User responses are captured and stored in the Additional_Info field (structured JSON or text).
+Once all required fields are collected, Status changes to “Open”.
+4. Knowledge Base Enrichment
+If the incident type is new (no similar past cases), LLM prompts user/admin to document the resolution approachonce solved.
+That approach is stored in the Knowledge Base for future reference.
+5. Admin Incident Retrieval
+Admin logs into the UI and selects:
+Search by Incident ID (e.g., INC20250922001).
+Filter by status (Open, Resolved, Pending Info).
+System retrieves full details from the database:
+User demand.
+Additional information collected.
+Status.
+Knowledge base reference (if linked).
+End-to-End Example:
+User types: “Outlook not opening.”
+System → Creates INC20250922001 with demand = “Outlook not opening”.
+LLM consults KB: For Outlook issues, required info = {OS type, account type, error message}.
+LLM → Asks: “Which OS are you on? Do you see any error message?”
+User replies: “Windows 11, error code 0x800.”
+System updates additional_info = {"os": "Windows 11", "error": "0x800"}.
+Incident now marked as “Open”.
+Admin later queries INC20250922001 → sees demand, extra info, and KB link.
+Problem Solved:
+Ensures complete, structured incidents instead of vague tickets.
+Reduces back-and-forth between IT agents and users.
+Builds a self-improving knowledge base for faster resolution in the future.
+Provides traceability with unique IDs and timestamps.
+
+this is my project i need code flow and code in individual files,in above question things i have used are examples , seperate the code logics in individual files,
+like models,splitting files and searching and asking question,frontend,routes,flask ui,kb enrichment.
+
+-use the rag flow ,most of the logic should me handle by llm only for follow up questions and use multi turn for past conversations
+
+-when user asks the issue it should search the vector db and give the chunk to the llm
+
+if the no vector matches then check the is it any technical issue or not,if not it would be greetings or any thing then respond with the session data which is collected for the previous conversation do this any where in the incident conversation should be proper always respond based on the previous context ,retrived chunk,and based on the incident flow.if its not there respond with own intellengence and act as a technical issue ticke raiser dont create incidents for nothing ,
+
+if its a technical issue  the ebbeding is not matched the llm should analyse the issue and enrich the kb with new kb entry having questions and solution and again perform the search and follow the steps we use fo gving the soulution followed for existing kb,but when closing the incident enable the enrich button to this incident for getting approval from the admin .
+
+if kb is already exists it should pass the document which is having questions to ask ans llm and based on the collected info llm should check the required info and ask questions based on this if user gives the response relavent to the question that should add to the collected info if anything not relavent respond with intellagence and ask again once still user not gives the proper info respond and move to the nxt question and update that part of collected info pending ,if everything is collected it should close the incident and put the status as open or any required info is missed status should be pending.
+
+admin is able to resolve the incident by clicking the button manuall to change the status once the status is resolved.
+
+use the chromadb to store the vectores and the postgresql to store the incident data
+
+routes should be for both user and the admin use only raises the incident and admin is to check and resolve the issues
+
+try to use the following .env file
+Environment variables for the application
+Postgres
+
+POSTGRES_USER=janardhan
+POSTGRES_PASSWORD=MySecret123
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=incident_db2
+Google Generative AI (Gemini) API key
+
+GOOGLE_API_KEY=AIzaSyCpnZFkFkUFQy-VSGYF2KPx-h6SYTFIomU
+LLM and KB
+
+LLM_MODEL = gemini-2.5-pro
+LLM_TEMPERATURE=0
+CHROMA_DIR=./chroma_db
+KB_FILE=./knowledge_base.txt
+
+use the following model and table should create if not existed
+
+from sqlalchemy import (
+create_engine,
+Column,
+String,
+JSON,
+TIMESTAMP,
+Text,
+Integer
+)
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+from datetime import datetime
+from config import DATABASE_URL
+
+Base = declarative_base()
+
+class Incident(Base):
+tablename = "incidents"
+code Code
+
+incident_id = Column(String, primary_key=True, index=True)
+user_demand = Column(Text, nullable=True)
+additional_info = Column(JSON, default={})
+status = Column(String, default="Pending Info")  # Pending Info / Open / Resolved
+kb_id = Column(Integer, nullable=True)
+solution_steps = Column(Text, nullable=True)
+last_asked_field = Column(String, nullable=True)  # last field LLM asked
+created_on = Column(TIMESTAMP, default=datetime.utcnow)
+updated_on = Column(TIMESTAMP, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+engine = create_engine(DATABASE_URL, future=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+def init_db():
+Base.metadata.create_all(bind=engine)
+
+init_db()
+
+i have the knowledge_base.txt i will put this file analy and split this and create the vectiors for the questions and based on the kb id run the flow ,which is having data for example

@@ -1,4 +1,4 @@
-from sqlalchemy import func
+from sqlalchemy import func, desc
 from incident_db.base_model import Incident, SessionLocal
 import json
 
@@ -14,11 +14,18 @@ def get_incident_statistics():
     finally:
         db.close()
 
-def get_all_incidents():
-    """Get all incidents with details"""
+def get_all_incidents(status_filter: str = None):
+    """Get all incidents with details, optionally filtered by status"""
     db = SessionLocal()
     try:
-        incidents = db.query(Incident).order_by(Incident.created_on.desc()).all()
+        query = db.query(Incident)
+        
+        # Apply status filter if provided
+        if status_filter and status_filter != "all":
+            query = query.filter(Incident.status == status_filter)
+        
+        # Sort by creation date (newest first)
+        incidents = query.order_by(desc(Incident.created_on)).all()
         
         incidents_data = []
         for incident in incidents:

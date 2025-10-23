@@ -13,7 +13,7 @@ from incident_db.incident_id import generate_incident_id
 from llm_handler.llm_utils import llm
 from llm_handler.extract_json import safe_parse_json, json_dumps_safe
 
-# KB initialization
+
 try:
     from kb_manager.kb_chunking import initialize_kb_if_missing
     print("🔄 Initializing Knowledge Base...")
@@ -113,35 +113,38 @@ def route_user_text(user_txt: str):
                 update_global_last_field(default_msg)
                 update_global_chat("llm", default_msg)
                 return {"last_field": default_msg}
-
         elif req_type == "ticket":
-            # Only reach here if LLM determined it's a specific issue
+    
             kb_data = search_kb_issue_simple(user_txt) or {}
             print(f"[ROUTE] Creating ticket for specific issue: {user_txt}")
             print(f"[ROUTE] KB Data: {kb_data}")
             
-            # Convert required_info list to dictionary format for database
+            # Get solution steps from KB search
+            solution_steps = kb_data.get("solution_steps", [])
+            solution_steps_str = "\n".join(solution_steps) if solution_steps else None
+            
             required_info_list = kb_data.get("required_info", [])
+            
+            # ✅ Initialize additional_info with field names as keys and empty values
             additional_info_dict = {}
+            for field in required_info_list:
+                additional_info_dict[field] = ""  # Empty value to be filled later
             
-            # Convert list to dict with field names
-            for i, field in enumerate(required_info_list):
-                field_name = f"field_{i+1}"
-                additional_info_dict[field_name] = field
-            
-            # If no KB data, use default fields
+            # If no required info from KB, use defaults
             if not additional_info_dict:
                 additional_info_dict = {
-                    "issue_description": "Please describe the issue",
-                    "system_information": "What system are you using?"
+                    "Issue Description": "",
+                    "System Information": "",
+                    "Error Details": ""
                 }
             
             incident = Incident(
                 incident_id=inc_id,
                 user_demand=user_txt,
-                additional_info=additional_info_dict,  # Now it's a dict
+                additional_info=additional_info_dict,  # Now stores {field: ""} pairs
                 status="Pending Info",
                 kb_id=kb_data.get("kb_id"),
+                solution_steps=solution_steps_str
             )
             db.add(incident)
             db.commit()
@@ -149,7 +152,7 @@ def route_user_text(user_txt: str):
             update_ticket_session(
                 ticket_id=inc_id,
                 user_demand=user_txt,
-                context=additional_info_dict,  # Use the same dict here
+                context=additional_info_dict,  # Pass the structure to session
                 status="Pending Info",
             )
             
@@ -159,7 +162,7 @@ def route_user_text(user_txt: str):
         elif req_type == "inc-status":
             incidents = db.query(Incident).all()
             query_variable = [
-                {"incident_id": i.incident_id, "status": i.status} for i in incidents
+                {"incident_id": i.incident_id, "status": i.status, "user_demand":i.user_demand} for i in incidents
             ]
             
             print(f"[ROUTE] Checking status for incidents: {len(incidents)} found")

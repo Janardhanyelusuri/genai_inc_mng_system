@@ -1,10 +1,13 @@
-from fastapi import FastAPI, Request, Form, HTTPException
+from fastapi import FastAPI, Request, Form, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from chat_history.session_handler import update_global_chat, get_global_chat
 from llm_handler.handler import initiation_handler
-from kb_manager.kb_chunking import debug_kb_status, initialize_kb_if_missing
+from kb_manager.kb_chunking import debug_kb_status, initialize_kb_if_missing, process_kb
+import shutil
+import os
+import config
 
 # Import business logic modules
 from incident_db.query_incidents import (
@@ -16,6 +19,7 @@ from incident_db.query_incidents import (
 )
 from kb_manager.enriching_kb import enrich_knowledge_base, get_kb_entries
 
+# Debug current status
 debug_kb_status()
 initialize_kb_if_missing()
 debug_kb_status()
@@ -86,16 +90,17 @@ async def get_admin(request: Request):
     return templates.TemplateResponse("admin.html", {"request": request})
 
 @app.get("/api/admin/incidents")
-async def admin_get_incidents():
-    """Get all incidents with statistics for admin"""
+async def admin_get_incidents(status: str = "all"):
+    """Get all incidents with optional status filter"""
     try:
         statistics = get_incident_statistics()
-        incidents = get_all_incidents()
+        incidents = get_all_incidents(status)
         
         return {
             "statistics": statistics,
             "total_incidents": len(incidents),
-            "incidents": incidents
+            "incidents": incidents,
+            "current_filter": status
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -148,3 +153,50 @@ async def admin_get_kb_entries():
         return {"kb_entries": entries}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/admin/kb/status")
+async def get_kb_status():
+    """Get KB file status and info"""
+    try:
+        kb_path = config.KB_FILE
+        exists = os.path.exists(kb_path)
+        
+        info = {
+            "exists": exists,
+            "file_path": kb_path,
+            "file_size": os.path.getsize(kb_path) if exists else 0,
+            "last_modified": os.path.getmtime(kb_path) if exists else None
+        }
+        
+        return info
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/admin/kb/upload")
+async def upload_kb_file(file: UploadFile = File(...)):
+    """Upload and replace knowledge base file"""
+    try:
+        kb_path = config.KB_FILE
+        
+        # Validate file type
+        if not file.filename.endswith('.txt'):
+            raise HTTPException(status_code=400, detail="Only .txt files are allowed")
+        
+        # Create backup of existing file
+        if os.path.exists(kb_path):
+            backup_path = f"{kb_path}.backup"
+            shutil.copy2(kb_path, backup_path)
+        
+        # Save the uploaded file
+        with open(kb_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        # Reprocess the KB
+        process_kb()
+        
+        return {"message": "Knowledge base file uploaded and processed successfully"}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        await file.close()

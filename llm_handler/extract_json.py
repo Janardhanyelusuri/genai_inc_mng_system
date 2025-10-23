@@ -6,7 +6,7 @@ def safe_parse_json(response_text: str, default=None):
     if default is None:
         default = {}
     
-    # Use the simple extract_json method from llm (like the other project)
+   
     result = llm.extract_json(response_text)
     if result:
         return result

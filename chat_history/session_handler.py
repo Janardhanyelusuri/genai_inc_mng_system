@@ -1,17 +1,15 @@
 from datetime import datetime
 
-# ========== GLOBAL MEMORY ==========
+
 global_memory = {
-    "chat_history": [],  # [{"role": "user"/"llm", "message": "..."}]
-    "last_field": "none" # Recent field or action
+    "chat_history": [], 
+    "last_field": "none" 
 }
 
-# Separate stores for ticket and incident status
 ticket_sessions = {}
 status_sessions = {}
 
 
-# ===================== GLOBAL HANDLERS =====================
 def update_global_chat(role: str, message: str):
     """
     Append a message to the global chat history.
@@ -43,7 +41,7 @@ def get_global_last_field():
     return global_memory["last_field"]
 
 
-# ===================== TICKET HANDLER =====================
+
 def get_ticket_session(ticket_id: str) -> dict:
     """
     Retrieve or create memory for a specific ticket.
@@ -52,10 +50,10 @@ def get_ticket_session(ticket_id: str) -> dict:
         ticket_sessions[ticket_id] = {
             "ticket_id": ticket_id,
             "created_at": datetime.utcnow(),
-            "context": {},  # required_info or issue context
-            "collected_info": {},  # user-provided data
+            "context": {}, 
+            "collected_info": {},  
             "status": None,
-            "user_demand": None  # what the user wants for this ticket
+            "user_demand": None  
         }
     return ticket_sessions[ticket_id]
 
@@ -77,7 +75,6 @@ def update_ticket_session(ticket_id: str, user_demand=None, context=None, collec
     return session
 
 
-# ===================== INCIDENT STATUS HANDLER =====================
 def get_status_session(inc_status_id: str) -> dict:
     """
     Retrieve or create memory for a specific incident status.
@@ -88,7 +85,7 @@ def get_status_session(inc_status_id: str) -> dict:
             "created_at": datetime.utcnow(),
             "query_info": {},
             "status": None,
-            "user_demand": None  # user intent for this incident status
+            "user_demand": None  
         }
     return status_sessions[inc_status_id]
 

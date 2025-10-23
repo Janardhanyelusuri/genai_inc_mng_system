@@ -1,3 +1,4 @@
+
 Knowledge Base - IT Incident Management System
 ----------------------------------------------
 
@@ -52,7 +53,7 @@ Required Info:
   - Folder Path
   - Access Type (Read/Write/Full Control)
   - Business Justification
-  - Manager Approval (Yes/No)git 
+  - Manager Approval (Yes/No)
 Solution Steps:
   1. Validate user eligibility and business need.
   2. Obtain manager approval if required.
@@ -93,5 +94,4 @@ Solution Steps:
   5. Escalate to hardware team if issue persists after optimization.
 
 --------------------------------------------------
-
 

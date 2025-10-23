@@ -52,7 +52,7 @@ def ticket_handler(session: dict, user_txt: str):
         ticket_id = session["ticket_id"]
         context = session.get("context", {})
         collected_info = session.get("collected_info", {})
-        status = session.get("status", "Pending")
+        status = session.get("status", "Pending Info")
         user_demand = session.get("user_demand", "")
         last_field = get_global_last_field()
         chat_history = get_global_chat()
@@ -77,14 +77,14 @@ Instructions:
 5. If the user wants to start over, quit, clear, or raise a new incident:
    - Ask: "Would you like to keep the current ticket data or ignore it and start fresh?"
    - Include "action" in JSON: "none"/"keep"/"ignore"
-   - "keep": delete only in-memory session (keep DB)
-   - "ignore": delete DB record and session
+   - "keep": means you are storing the data but ending the current ticket
+   - "ignore": ignoring the data and ending the current ticket
 6. Always analyze chat history and last_field to maintain context; never invent facts beyond the chat.
 
 Respond strictly in JSON:
 {{
   "last_field": "<question or final confirmation>",
-  "status": "<Pending/Open>",
+  "status": "<Pending Info/Open>",
   "action": "<none/keep/ignore>",
   "collected_info": {{
      "<field>": "<user_answer>"
@@ -192,7 +192,7 @@ Available incidents: {query_variable}
 Follow these strict rules:
 1. Understand the user's request: "{user_txt}".
 2. Use the list of available incidents: {query_variable}.
-3. If the user provides a valid incident ID that exists in the list, respond politely with its status of the incident in the available incidents.
+3. If the user provides a valid incident ID that exists in the list, respond politely with its user_demand and status of the incident in the available incidents with user_demand.
 4. If the response is unclear or irrelevant, repeat the last_field question politely; do NOT update anything.
 5. If the user wants to start over, quit, clear, or raise a new incident:
    - Ask: "Would you like to continue the query or quit and start new one?"
