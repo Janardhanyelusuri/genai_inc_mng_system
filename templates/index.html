@@ -39,7 +39,7 @@
                     <a href="/admin" class="bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition duration-200">
                         <i class="fas fa-cog mr-2"></i>Admin Panel
                     </a>
-                    <button onclick="clearChat()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition duration-200">
+                    <button type="button" onclick="clearChat()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition duration-200">
                         <i class="fas fa-trash mr-2"></i>Clear Chat
                     </button>
                 </div>
@@ -66,19 +66,19 @@
             <!-- Quick Actions -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <div class="quick-action bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition duration-200 cursor-pointer border-2 border-transparent hover:border-blue-300" 
-                     onclick="quickAction('My Outlook is not opening, I get an error message when trying to open it.')">
+                     onclick="handleQuickAction('My Outlook is not opening, I get an error message when trying to open it.', this)">
                     <i class="fas fa-envelope text-blue-500 text-2xl mb-2"></i>
                     <h3 class="font-semibold text-gray-800">Email Issues</h3>
                     <p class="text-sm text-gray-600">Outlook, Gmail, email client problems</p>
                 </div>
                 <div class="quick-action bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition duration-200 cursor-pointer border-2 border-transparent hover:border-green-300"
-                     onclick="quickAction('I cannot connect to WiFi on my laptop, it shows no networks available.')">
+                     onclick="handleQuickAction('I cannot connect to WiFi on my laptop, it shows no networks available.', this)">
                     <i class="fas fa-wifi text-green-500 text-2xl mb-2"></i>
                     <h3 class="font-semibold text-gray-800">Network Issues</h3>
                     <p class="text-sm text-gray-600">WiFi, VPN, internet connectivity</p>
                 </div>
                 <div class="quick-action bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition duration-200 cursor-pointer border-2 border-transparent hover:border-purple-300"
-                     onclick="quickAction('I want to check the status of my incident ticket.')">
+                     onclick="handleQuickAction('I want to check the status of my incident ticket.', this)">
                     <i class="fas fa-ticket-alt text-purple-500 text-2xl mb-2"></i>
                     <h3 class="font-semibold text-gray-800">Ticket Status</h3>
                     <p class="text-sm text-gray-600">Check incident status and updates</p>
@@ -88,19 +88,19 @@
             <!-- Additional Quick Actions -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <div class="quick-action bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition duration-200 cursor-pointer border-2 border-transparent hover:border-red-300"
-                     onclick="quickAction('I forgot my password and need to reset it for my account.')">
+                     onclick="handleQuickAction('I forgot my password and need to reset it for my account.', this)">
                     <i class="fas fa-key text-red-500 text-2xl mb-2"></i>
                     <h3 class="font-semibold text-gray-800">Password Reset</h3>
                     <p class="text-sm text-gray-600">Account access, password issues</p>
                 </div>
                 <div class="quick-action bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition duration-200 cursor-pointer border-2 border-transparent hover:border-yellow-300"
-                     onclick="quickAction('My computer is running very slow and freezing frequently.')">
+                     onclick="handleQuickAction('My computer is running very slow and freezing frequently.', this)">
                     <i class="fas fa-desktop text-yellow-500 text-2xl mb-2"></i>
                     <h3 class="font-semibold text-gray-800">Performance Issues</h3>
                     <p class="text-sm text-gray-600">Slow computer, system performance</p>
                 </div>
                 <div class="quick-action bg-white rounded-lg shadow-md p-4 text-center hover:shadow-lg transition duration-200 cursor-pointer border-2 border-transparent hover:border-indigo-300"
-                     onclick="quickAction('I need help installing software on my work computer.')">
+                     onclick="handleQuickAction('I need help installing software on my work computer.', this)">
                     <i class="fas fa-download text-indigo-500 text-2xl mb-2"></i>
                     <h3 class="font-semibold text-gray-800">Software Installation</h3>
                     <p class="text-sm text-gray-600">App installation, software setup</p>
@@ -152,21 +152,77 @@
     </div>
 
     <script>
+        // Global variables
+        let isProcessing = false;
+
+        // DOM elements
         const chatForm = document.getElementById('chat-form');
         const userInput = document.getElementById('user-input');
         const chatMessages = document.getElementById('chat-messages');
         const typingIndicator = document.getElementById('typing-indicator');
         const chatStatus = document.getElementById('chat-status');
 
-        chatForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const message = userInput.value.trim();
-            if (!message) return;
-
-            await sendMessage(message);
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeChat();
+            updateChatStatus('Ready to help');
+            userInput.focus();
+            
+            // Add welcome message after a delay
+            setTimeout(() => {
+                if (chatMessages.children.length === 1) {
+                    addMessage("Hello! I'm your IT Helpdesk Assistant. I can help you with technical issues, password resets, software problems, or check your ticket status. How can I assist you today?", 'bot');
+                }
+            }, 1000);
         });
 
+        function initializeChat() {
+            // Form submit handler - prevent default and handle with JavaScript
+            chatForm.addEventListener('submit', function(e) {
+                e.preventDefault(); // This is crucial to prevent page refresh
+                handleFormSubmit();
+            });
+
+            // Keyboard shortcut - also prevent default
+            userInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault(); // Prevent default Enter behavior
+                    handleFormSubmit();
+                }
+            });
+        }
+
+        function handleFormSubmit() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            sendMessage(message);
+        }
+
+        function handleQuickAction(text, element) {
+            if (isProcessing) return;
+            sendMessage(text);
+            
+            // Visual feedback
+            const quickActions = document.querySelectorAll('.quick-action');
+            quickActions.forEach(action => {
+                action.classList.remove('border-blue-400', 'bg-blue-50');
+            });
+            element.classList.add('border-blue-400', 'bg-blue-50');
+            
+            // Remove highlight after delay
+            setTimeout(() => {
+                element.classList.remove('border-blue-400', 'bg-blue-50');
+            }, 1000);
+        }
+
         async function sendMessage(message) {
+            if (isProcessing) {
+                console.log('Already processing a message, please wait...');
+                return;
+            }
+
+            isProcessing = true;
+            
             // Add user message to chat
             addMessage(message, 'user');
             userInput.value = '';
@@ -176,13 +232,21 @@
             showTypingIndicator();
 
             try {
-                const formData = new FormData();
-                formData.append('user_text', message);
+                // Use URLSearchParams instead of FormData to avoid form submission issues
+                const params = new URLSearchParams();
+                params.append('user_text', message);
 
                 const response = await fetch('/chat', {
                     method: 'POST',
-                    body: formData
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: params
                 });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
 
                 const data = await response.json();
                 
@@ -200,6 +264,7 @@
                 hideTypingIndicator();
                 addMessage('Sorry, there was an error processing your request. Please check your connection and try again.', 'bot');
             } finally {
+                isProcessing = false;
                 userInput.disabled = false;
                 userInput.focus();
             }
@@ -230,26 +295,6 @@
             
             chatMessages.appendChild(messageDiv);
             chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
-
-        function quickAction(text) {
-            // Add visual feedback
-            const quickActions = document.querySelectorAll('.quick-action');
-            quickActions.forEach(action => {
-                action.classList.remove('border-blue-400', 'bg-blue-50');
-            });
-            
-            // Find and highlight the clicked action
-            event.currentTarget.classList.add('border-blue-400', 'bg-blue-50');
-            
-            // Send the message after a brief delay for visual feedback
-            setTimeout(() => {
-                sendMessage(text);
-                // Remove highlight after sending
-                setTimeout(() => {
-                    event.currentTarget.classList.remove('border-blue-400', 'bg-blue-50');
-                }, 1000);
-            }, 300);
         }
 
         function showTypingIndicator() {
@@ -284,27 +329,6 @@
             div.textContent = text;
             return div.innerHTML;
         }
-
-        // Auto-focus input on load and add keyboard shortcut
-        userInput.focus();
-        userInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                chatForm.dispatchEvent(new Event('submit'));
-            }
-        });
-
-        // Add some sample conversation starters on first load
-        document.addEventListener('DOMContentLoaded', function() {
-            updateChatStatus('Ready to help');
-            
-            // Add welcome message after a delay
-            setTimeout(() => {
-                if (chatMessages.children.length === 1) {
-                    addMessage("Hello! I'm your IT Helpdesk Assistant. I can help you with technical issues, password resets, software problems, or check your ticket status. How can I assist you today?", 'bot');
-                }
-            }, 1000);
-        });
     </script>
 </body>
 </html>

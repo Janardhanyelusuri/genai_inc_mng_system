@@ -90,7 +90,6 @@
                     <select id="status-filter" onchange="filterIncidents()" class="border border-gray-300 rounded-md px-3 py-2">
                         <option value="all">All Incidents</option>
                         <option value="Pending Info">Pending Info</option>
-                        <option value="Pending">Pending</option>
                         <option value="Open">Open</option>
                         <option value="Resolved">Resolved</option>
                     </select>
@@ -247,6 +246,53 @@
         let currentIncidents = [];
         let currentFilter = 'all';
 
+        // Time formatting functions
+        function formatDateTime(dateString) {
+            if (!dateString) return 'N/A';
+            
+            try {
+                const date = new Date(dateString);
+                
+                if (isNaN(date.getTime())) {
+                    return 'Invalid Date';
+                }
+                
+                return date.toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true
+                });
+            } catch (error) {
+                console.error('Error formatting date:', error);
+                return 'Date Error';
+            }
+        }
+
+        function formatTime(dateString) {
+            if (!dateString) return 'N/A';
+            
+            try {
+                const date = new Date(dateString);
+                
+                if (isNaN(date.getTime())) {
+                    return 'Invalid Time';
+                }
+                
+                return date.toLocaleString('en-US', {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                });
+            } catch (error) {
+                console.error('Error formatting time:', error);
+                return 'Time Error';
+            }
+        }
+
         // Load data on page load
         document.addEventListener('DOMContentLoaded', function() {
             loadDashboardData();
@@ -337,7 +383,7 @@
                             '<span class="text-gray-400 text-xs">Not in KB</span>'
                         }
                     </td>
-                    <td class="py-3 px-4 text-sm">${new Date(incident.created_on).toLocaleString()}</td>
+                    <td class="py-3 px-4 text-sm">${formatDateTime(incident.created_on)}</td>
                     <td class="py-3 px-4">
                         <div class="flex space-x-2">
                             <button onclick="viewIncident('${incident.incident_id}')" 
@@ -386,6 +432,16 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700">User Demand</label>
                         <p class="mt-1 p-2 bg-gray-50 rounded">${incident.user_demand}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Created On</label>
+                        <p class="mt-1 p-2 bg-gray-50 rounded">${formatDateTime(incident.created_on)}</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Last Updated</label>
+                        <p class="mt-1 p-2 bg-gray-50 rounded">${formatDateTime(incident.updated_on)}</p>
                     </div>
                     
                     <div>

@@ -14,7 +14,7 @@ class DynamicKBGenerator:
         """
         prompt = f"""
 You are an expert IT Helpdesk analyst. Analyze the user's issue and create a structured knowledge base entry.
-
+thing 
 User Issue: "{user_issue}"
 
 Generate a JSON response with:

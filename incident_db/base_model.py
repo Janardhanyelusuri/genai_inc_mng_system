@@ -9,8 +9,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from datetime import datetime
+from datetime import datetime, timezone
 from config import DATABASE_URL
+import pytz
 
 Base = declarative_base()
 
@@ -24,8 +25,9 @@ class Incident(Base):
     kb_id = Column(Integer, nullable=True)
     solution_steps = Column(Text, nullable=True)
     last_asked_field = Column(String, nullable=True)  
-    created_on = Column(TIMESTAMP, default=datetime.utcnow)
-    updated_on = Column(TIMESTAMP, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_on = Column(TIMESTAMP(timezone=True), default=lambda: datetime.now(pytz.timezone('Asia/Kolkata')))
+    updated_on = Column(TIMESTAMP(timezone=True), default=lambda: datetime.now(pytz.timezone('Asia/Kolkata')), 
+                       onupdate=lambda: datetime.now(pytz.timezone('Asia/Kolkata')))
 
 engine = create_engine(DATABASE_URL, future=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)

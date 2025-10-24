@@ -48,7 +48,7 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
             print("⚠️ Chroma DB not found or empty - generating dynamic KB entry")
             return _generate_dynamic_entry(issue_text)
 
-        
+        # Use direct ChromaDB client
         client = chromadb.PersistentClient(path=chroma_dir)
         
         try:
@@ -64,14 +64,12 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
             print(f"⚠️ Chroma collection not found: {e} - generating dynamic KB entry")
             return _generate_dynamic_entry(issue_text)
 
-    
         issue_embedding = embedding_model.encode([issue_text]).tolist()[0]
 
-       
         results = collection.query(
             query_embeddings=[issue_embedding],
             n_results=top_k,
-            include=["metadatas", "documents", "distances"]  
+            include=["metadatas", "documents", "distances"]
         )
 
         print(f"📄 Search returned {len(results['documents'][0]) if results['documents'] else 0} results")
@@ -80,7 +78,7 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
             print("❌ No search results found - generating dynamic KB entry")
             return _generate_dynamic_entry(issue_text)
 
-        
+     
         def distance_to_similarity(distance):
             return 1.0 / (1.0 + distance)
 
@@ -94,11 +92,11 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
             print(f"  📊 Match {i+1}: '{doc[:50]}...' - similarity: {similarity:.3f}")
             
             if similarity >= threshold:
-              
+                # Convert string back to list for required_info and solution_steps
                 required_info_str = metadata.get("required_info", "")
                 solution_steps_str = metadata.get("solution_steps", "")
                 
-               
+                # Get the ID from the metadata if available
                 kb_id = metadata.get("kb_id", f"result_{i}")
                 
                 scored_results.append({
@@ -110,27 +108,11 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
                     "source": "kb"  
                 })
 
+        
         if not scored_results:
-            print(f"⚠️ No match exceeded similarity threshold ({threshold})")
-            
-            best_distance = min(results["distances"][0])
-            best_similarity = distance_to_similarity(best_distance)
-            best_index = results["distances"][0].index(best_distance)
-            
-         
-            required_info_str = results["metadatas"][0][best_index].get("required_info", "")
-            solution_steps_str = results["metadatas"][0][best_index].get("solution_steps", "")
-            
-            return {
-                "kb_id": results["metadatas"][0][best_index].get("kb_id", "best_match"),
-                "use_case": results["documents"][0][best_index],
-                "required_info": required_info_str.split("; ") if required_info_str else [],
-                "solution_steps": solution_steps_str.split("; ") if solution_steps_str else [],
-                "similarity": best_similarity,
-                "source": "kb_low_confidence"
-            }
+            print(f"⚠️ No match exceeded similarity threshold ({threshold}) - generating dynamic KB entry")
+            return _generate_dynamic_entry(issue_text)
 
-     
         best_match = max(scored_results, key=lambda x: x["similarity"])
         best_match["source"] = "kb"
         print(f"✅ Best match: '{best_match['use_case'][:50]}...' with similarity {best_match['similarity']:.3f}")
@@ -140,15 +122,7 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
         print(f"❌ Error searching KB: {e}")
         import traceback
         traceback.print_exc()
-        return {
-            "kb_id": None,  
-            "use_case": "IT Support Request",
-            "required_info": ["Issue description", "Affected device", "Error messages"],
-            "solution_steps": ["1. Gather information", "2. Diagnose issue", "3. Implement solution"],
-            "similarity": 0.0,
-            "source": "error_fallback"  
-        }
-
+        return _generate_dynamic_entry(issue_text)  
 def search_kb_issue_simple(user_text: str) -> dict:
     """
     Simplified version that always returns a dict with required structure
@@ -156,19 +130,21 @@ def search_kb_issue_simple(user_text: str) -> dict:
     """
     match = search_kb_issue(user_text)
     
+    # Use the match regardless of source
     if match:
         return {
             "required_info": match.get("required_info", []),
             "kb_id": match.get("kb_id"),  
             "use_case": match.get("use_case", "IT Support"),
             "source": match.get("source", "unknown"),
-            "solution_steps": match.get("solution_steps", [])  # ✅ ADD THIS LINE
+            "solution_steps": match.get("solution_steps", [])
         }
     else:
+        # Fallback if search fails completely
         return {
             "required_info": ["Issue description", "Affected device", "Error messages"],
             "kb_id": None,
             "use_case": "IT Support Request",
             "source": "fallback",
-            "solution_steps": ["1. Gather information", "2. Diagnose issue", "3. Implement solution"]  # ✅ ADD THIS LINE
+            "solution_steps": ["1. Gather information", "2. Diagnose issue", "3. Implement solution"]
         }

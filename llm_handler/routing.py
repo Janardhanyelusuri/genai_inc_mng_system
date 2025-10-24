@@ -40,14 +40,15 @@ last_field: "{get_global_last_field()}"
 CRITICAL CLASSIFICATION RULES:
 
 **When to use "ticket" type:**
-- User describes a SPECIFIC technical issue with details
+- User describes a SPECIFIC technical issue with details independent on 
 - Examples: "my laptop won't turn on", "outlook gives error 0x800", "can't connect to wifi", "password reset not working"
 - The issue has enough detail to start a support ticket
 
 **When to use "none" type and ask for specifics:**
-- User expresses intent but no specific issue: "I want to raise an incident", "I need help", "report a problem"
+- User expresses intent but no specific issue: "I want to raise an incident", "I need help", "report a problem" "response for closed incident"
 - User is too vague: "something is wrong", "I have an issue", "computer problem"
 - User asks generic questions about raising tickets without specifics
+- when conversation continuing about past incident or revious incident
 
 **When to use "inc-status" type:**
 - User provides an incident ID: "check status of INC123", "what's the status of my ticket?"
@@ -119,18 +120,18 @@ def route_user_text(user_txt: str):
             print(f"[ROUTE] Creating ticket for specific issue: {user_txt}")
             print(f"[ROUTE] KB Data: {kb_data}")
             
-            # Get solution steps from KB search
+          
             solution_steps = kb_data.get("solution_steps", [])
             solution_steps_str = "\n".join(solution_steps) if solution_steps else None
             
             required_info_list = kb_data.get("required_info", [])
             
-            # ✅ Initialize additional_info with field names as keys and empty values
+           
             additional_info_dict = {}
             for field in required_info_list:
-                additional_info_dict[field] = ""  # Empty value to be filled later
+                additional_info_dict[field] = ""  
             
-            # If no required info from KB, use defaults
+         
             if not additional_info_dict:
                 additional_info_dict = {
                     "Issue Description": "",
@@ -141,10 +142,11 @@ def route_user_text(user_txt: str):
             incident = Incident(
                 incident_id=inc_id,
                 user_demand=user_txt,
-                additional_info=additional_info_dict,  # Now stores {field: ""} pairs
+                additional_info=additional_info_dict,  
                 status="Pending Info",
                 kb_id=kb_data.get("kb_id"),
                 solution_steps=solution_steps_str
+              
             )
             db.add(incident)
             db.commit()
@@ -152,7 +154,7 @@ def route_user_text(user_txt: str):
             update_ticket_session(
                 ticket_id=inc_id,
                 user_demand=user_txt,
-                context=additional_info_dict,  # Pass the structure to session
+                context=additional_info_dict,  
                 status="Pending Info",
             )
             

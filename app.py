@@ -9,7 +9,7 @@ import shutil
 import os
 import config
 
-# Import business logic modules
+
 from incident_db.query_incidents import (
     get_incident_statistics, 
     get_all_incidents,
@@ -19,7 +19,7 @@ from incident_db.query_incidents import (
 )
 from kb_manager.enriching_kb import enrich_knowledge_base, get_kb_entries
 
-# Debug current status
+
 debug_kb_status()
 initialize_kb_if_missing()
 debug_kb_status()
@@ -27,7 +27,7 @@ debug_kb_status()
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
 
-# ==================== USER ENDPOINTS ====================
+
 
 @app.get("/", response_class=HTMLResponse)
 async def get_home(request: Request):
@@ -41,18 +41,18 @@ async def chat_with_bot(user_text: str = Form(...)):
         print(f"\n{'='*50}")
         print(f"[APP] Received user message: '{user_text}'")
         
-        # Update chat history
+      
         update_global_chat("user", user_text)
         current_chat = get_global_chat()
         print(f"[APP] Chat history updated. Total messages: {len(current_chat)}")
 
-        # Call main initiation handler
+       
         print(f"[APP] Calling initiation_handler...")
         response = initiation_handler(user_text)
         print(f"[APP] Handler response type: {type(response)}")
         print(f"[APP] Handler response content: {response}")
 
-        # Extract message to display
+       
         if isinstance(response, dict):
             if "last_field" in response:
                 reply = response["last_field"]
@@ -69,8 +69,6 @@ async def chat_with_bot(user_text: str = Form(...)):
 
         print(f"[APP] Final reply to user: '{reply}'")
 
-        # Update chat with LLM's reply
-        update_global_chat("llm", reply)
 
         return {"reply": reply}
 

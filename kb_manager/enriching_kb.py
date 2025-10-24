@@ -60,7 +60,7 @@ Use Case: {use_case}
 Required Info:
 {chr(10).join(f'  - {info}' for info in required_info_list)}
 Solution Steps:
-{chr(10).join(f'  {i+1}. {step}' for i, step in enumerate(solution_steps_list))}
+{chr(10).join(f'  {step}' for i, step in enumerate(solution_steps_list))}
 
 --------------------------------------------------
 """
