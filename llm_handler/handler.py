@@ -71,15 +71,14 @@ Chat History: {json_dumps_safe(chat_history)}
 
 Instructions:
 1. If any required information is missing, ask ONE clear question at a time.
-2. Update the collected_info with user's response if it matches a required field.
-3. If the user response is irrelevant, repeat the last_field question politely; do NOT update collected_info.
-4. If all required info is collected, mark the ticket as "Open" and confirm politely with ticket ID and status.
+2. Update the collected_info with user's response if it matches a required field or user telles the info is corrects.
+3. If the user response is irrelevant, repeat the last_field question politely ,and tell why its not relavent; do NOT update anything in collected info.; 
 5. If the user wants to start over, quit, clear, or raise a new incident:
    - Ask: "Would you like to keep the current ticket data or ignore it and start fresh?"
    - Include "action" in JSON: "none"/"keep"/"ignore"
    - "keep": means you are storing the data but ending the current ticket
    - "ignore": ignoring the data and ending the current ticket
-6. Always analyze chat history and last_field to maintain context; never invent facts beyond the chat.
+6. Always analyze chat history to maintain context; never invent facts beyond the chat.
 
 Respond strictly in JSON:
 {{
@@ -192,8 +191,8 @@ Available incidents: {query_variable}
 Follow these strict rules:
 1. Understand the user's request: "{user_txt}".
 2. Use the list of available incidents: {query_variable}.
-3. If the user provides a valid incident ID that exists in the list, respond politely with its user_demand and status of the incident in the available incidents with user_demand.
-4. If the response is unclear or irrelevant, repeat the last_field question politely; do NOT update anything.
+3. If the user provides a valid incident ID that exists in the list, respond politely with its user_demand,status,collected_info and solution_steps of the incident in the available incidents with user_demand in a proper format.
+4. If the response is unclear or irrelevant, repeat the last_field question politely ,and tell why its not relavent.
 5. If the user wants to start over, quit, clear, or raise a new incident:
    - Ask: "Would you like to continue the query or quit and start new one?"
    - Include "action" in JSON: "continue"/"quit"

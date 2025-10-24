@@ -8,4 +8,6 @@ def generate_incident_id():
     """
     timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
     random_suffix = random.randint(100, 999) 
+    print(timestamp)
     return f"INC{timestamp}{random_suffix}"
+generate_incident_id()

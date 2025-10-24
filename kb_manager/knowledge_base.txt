@@ -95,3 +95,16 @@ Solution Steps:
 
 --------------------------------------------------
 
+
+[KB_ID: 7]
+Use Case: yesterday due to angry issues i hit my laptop
+Required Info:
+  - What specific issues or symptoms are you observing with the laptop (e.g., screen not turning on, strange noises, not booting, visible cracks, keyboard not responding, specific error messages)?
+  - Does the laptop power on at all, and if so, what do you see or hear immediately after pressing the power button (e.g., lights, fan spinning, screen activity, beeping sounds)?
+Solution Steps:
+  1. **Perform Initial Visual Inspection:** Carefully examine the laptop's exterior for any visible signs of physical damage, such as cracks on the screen or casing, dents, loose parts, or liquid spills. Document all findings.
+  2. **Attempt Power-On and Observe:** Plug the laptop into a working power outlet. Attempt to power it on and carefully note any sounds (e.g., clicks, grinding, repetitive beeps), lights (e.g., power indicator, charging light), or screen activity (e.g., no display, flickering, distorted image, error messages).
+  3. **Check External Display (if no internal display):** If the internal display is not working, connect the laptop to an external monitor or TV via HDMI/VGA/DisplayPort. If the external display works, the issue is likely with the internal screen or its connection; if not, it could be a graphics card or motherboard issue.
+  4. **Assess and Recommend Further Action:** Based on the observed symptoms and visible damage, the laptop likely requires professional hardware diagnostics and repair. Advise the user to back up any critical data if the laptop can still boot to the OS (even in safe mode) and prepare the device for an internal inspection by a qualified technician to identify the damaged components and estimate repair costs.
+
+--------------------------------------------------

@@ -164,7 +164,7 @@ def route_user_text(user_txt: str):
         elif req_type == "inc-status":
             incidents = db.query(Incident).all()
             query_variable = [
-                {"incident_id": i.incident_id, "status": i.status, "user_demand":i.user_demand} for i in incidents
+                {"incident_id": i.incident_id, "status": i.status, "user_demand":i.user_demand, "collected_info":i.additional_info, "solution_steps":i.solution_steps} for i in incidents
             ]
             
             print(f"[ROUTE] Checking status for incidents: {len(incidents)} found")
