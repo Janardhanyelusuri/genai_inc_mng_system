@@ -1,11 +1,11 @@
 import os
-from sentence_transformers import SentenceTransformer
+from models.sentence_transformer import model
 import chromadb
 import numpy as np
 import config
 from kb_manager.dynamic_kb import dynamic_kb  
 
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+embedding_model = model
 
 def _is_kb_available(chroma_dir: str) -> bool:
     """Check if KB exists and has content"""

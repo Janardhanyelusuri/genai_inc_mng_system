@@ -1,7 +1,7 @@
 import os
 import json
 import re
-from sentence_transformers import SentenceTransformer
+from models.sentence_transformer import model
 import google.generativeai as genai
 import chromadb
 from kb_manager.kb_mtime import is_kb_modified, write_last_processed_time
@@ -10,7 +10,7 @@ import config
 
 genai.configure(api_key=config.GOOGLE_API_KEY)
 llm = genai.GenerativeModel(config.LLM_MODEL)
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+embedding_model = model
 
 
 entry_prompt = """
