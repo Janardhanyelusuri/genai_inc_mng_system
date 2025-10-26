@@ -204,3 +204,7 @@ async def upload_kb_file(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         await file.close()
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
