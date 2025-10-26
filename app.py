@@ -1,3 +1,9 @@
+import sys
+import warnings
+warnings.filterwarnings('ignore')
+# Suppress OpenTelemetry StopIteration error
+import os
+os.environ["PYTHONWARNINGS"] = "ignore"
 from fastapi import FastAPI, Request, Form, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
