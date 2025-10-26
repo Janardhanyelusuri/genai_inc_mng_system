@@ -1,33 +1,26 @@
-# -------------------------------
-# Stage 1: Build Python dependencies
-# -------------------------------
-FROM python:3.10-slim AS builder
+# Stage 1: Build dependencies
+FROM python:3.11-slim as builder
+
 
 WORKDIR /app
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        build-essential git curl && \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential git && \
     rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
 
-# Install PyTorch CPU 2.9.0 properly
+# ✅ Install PyTorch CPU-only (without CUDA)
 RUN pip install --no-cache-dir torch==2.9.0 torchvision==0.24.0 -f https://download.pytorch.org/whl/cpu/torch_stable.html
 
-# Remove torch and torchvision from requirements.txt to avoid reinstalling
-RUN sed -i '/torch/d;/torchvision/d' requirements.txt && \
-    pip install --prefix=/install --no-cache-dir -r requirements.txt && \
-    find /install -name "tests" -type d -exec rm -rf {} + && \
-    find /install -name "__pycache__" -type d -exec rm -rf {} +
+# Remove torch/torchvision from requirements to avoid reinstall
+RUN sed -i '/torch/d;/torchvision/d' requirements.txt
+
+RUN pip install --prefix=/install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# -------------------------------
-# Stage 2: Runtime image
-# -------------------------------
+# Stage 2: Runtime
 FROM python:3.10-slim
-
 WORKDIR /app
 
 COPY --from=builder /install /usr/local
