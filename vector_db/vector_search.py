@@ -64,7 +64,7 @@ def search_kb_issue(issue_text: str, chroma_dir: str = config.CHROMA_DIR, top_k:
             print(f"⚠️ Chroma collection not found: {e} - generating dynamic KB entry")
             return _generate_dynamic_entry(issue_text)
 
-        issue_embedding = embedding_model.encode([issue_text]).tolist()[0]
+        issue_embedding = embedding_model.encode([issue_text])[0]
 
         results = collection.query(
             query_embeddings=[issue_embedding],

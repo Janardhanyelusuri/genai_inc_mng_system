@@ -6,7 +6,7 @@ import google.generativeai as genai
 import chromadb
 from kb_manager.kb_mtime import is_kb_modified, write_last_processed_time
 import config
-
+from llm_handler.extract_json import safe_parse_json
 
 genai.configure(api_key=config.GOOGLE_API_KEY)
 llm = genai.GenerativeModel(config.LLM_MODEL)
@@ -16,48 +16,34 @@ embedding_model = model
 entry_prompt = """
 You are an intelligent IT knowledge base assistant.
 
-Analyze the KB text below and extract all knowledge base entries. Return a JSON array where each entry has:
-- kb_id: number (extract from the text like [KB_ID: 1])
-- use_case: string (the "Use Case:" line)
-- required_info: array of strings (the bullet points under "Required Info:")
-- solution_steps: array of strings (the numbered steps under "Solution Steps:")
+Analyze the KB text below and extract all knowledge base entries. Return ONLY a valid JSON array with no other text or markdown.
+
+Each entry must have:
+- kb_id: number (extract from [KB_ID: X])
+- use_case: string 
+- required_info: array of strings
+- solution_steps: array of strings
+
+Return ONLY this JSON array, nothing else:
+[{{"kb_id": 1, "use_case": "text", "required_info": [], "solution_steps": []}}]
 
 KB Text:
 {text}
-
-Return ONLY valid JSON, no other text. Example format:
-[
-  {
-    "kb_id": 1,
-    "use_case": "Outlook Not Opening",
-    "required_info": ["Operating System", "Account Type", "Error Message"],
-    "solution_steps": ["Verify internet connectivity", "Check Outlook version", "Clear Outlook cache"]
-  }
-]
 """
 
 def read_file(path: str) -> str:
     with open(path, "r", encoding="utf-8") as f:
         return f.read().strip()
 
+
+
 def extract_json_from_response(text: str):
-    """Extract JSON from LLM response, handling markdown and other formats"""
-    try:
-        
-        clean_text = re.sub(r'```json\s*', '', text)
-        clean_text = re.sub(r'```\s*', '', clean_text)
-        clean_text = clean_text.strip()
-        
-        
-        json_match = re.search(r'\[.*\]', clean_text, re.DOTALL)
-        if json_match:
-            return json.loads(json_match.group())
-        
-      
-        return json.loads(clean_text)
-    except Exception as e:
-        print(f"⚠️ JSON extraction failed: {e}")
+    """Extract JSON from LLM response"""
+    result = safe_parse_json(text, default=None)
+    if not result:
+        print(f"⚠️ JSON extraction failed")
         return None
+    return result
 
 def get_entries_from_llm(kb_text: str):
     try:
@@ -191,7 +177,7 @@ def process_kb():
         
      
         print("🔄 Generating embeddings...")
-        embeddings = embedding_model.encode(texts).tolist()
+        embeddings = embedding_model.encode(texts)
         
        
         client = chromadb.PersistentClient(path=chroma_dir)
