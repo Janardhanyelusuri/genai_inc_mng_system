@@ -1,7 +1,6 @@
 # Stage 1: Build dependencies
 FROM python:3.11-slim as builder
 
-
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential git && \
@@ -15,7 +14,8 @@ RUN pip install --no-cache-dir torch==2.9.0 torchvision==0.24.0 -f https://downl
 # Remove torch/torchvision from requirements to avoid reinstall
 RUN sed -i '/torch/d;/torchvision/d' requirements.txt
 
-RUN pip install --prefix=/install --no-cache-dir -r requirements.txt
+# Install remaining dependencies normally
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
@@ -23,8 +23,9 @@ COPY . .
 FROM python:3.10-slim
 WORKDIR /app
 
-COPY --from=builder /install /usr/local
+# Copy Python packages and app code from builder
+COPY --from=builder /usr/local /usr/local
 COPY --from=builder /app /app
 
 EXPOSE 8000
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
