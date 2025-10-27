@@ -34,6 +34,13 @@
         .modal-large {
             max-width: 800px;
         }
+        .user-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: white;
+        }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -46,13 +53,13 @@
                     <h1 class="text-xl font-bold">Admin Dashboard</h1>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <a href="/" class="bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition duration-200">
-                        <i class="fas fa-robot mr-2"></i>User Chat
-                    </a>
                     <div class="flex items-center space-x-2 bg-blue-700 px-3 py-2 rounded-lg">
                         <i class="fas fa-chart-bar"></i>
                         <span>Incident Management</span>
                     </div>
+                    <button type="button" onclick="logoutAdmin()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-200">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </button>
                 </div>
             </div>
         </div>
@@ -64,9 +71,12 @@
             <div class="flex justify-between items-center">
                 <div>
                     <h1 class="text-3xl font-bold text-gray-800">Incident Management Dashboard</h1>
-                    <p class="text-gray-600">Manage incidents and enrich knowledge base</p>
+                    <p class="text-gray-600">Manage incidents, users and enrich knowledge base</p>
                 </div>
                 <div class="flex space-x-2">
+                    <button onclick="openUserManagementModal()" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg">
+                        <i class="fas fa-users mr-2"></i>Manage Users
+                    </button>
                     <button onclick="openKBUploadModal()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg">
                         <i class="fas fa-upload mr-2"></i>Upload KB
                     </button>
@@ -125,6 +135,70 @@
                         <!-- Table rows will be populated by JavaScript -->
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Management Modal -->
+    <div id="user-management-modal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">User Management</h3>
+                <button onclick="closeModal('user-management-modal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <!-- Tabs for View Users and Create User -->
+                <div class="flex border-b border-gray-200">
+                    <button id="view-users-tab" onclick="showTab('view-users')" 
+                            class="px-4 py-2 font-medium border-b-2 border-blue-500 text-blue-600">
+                        View Users
+                    </button>
+                    <button id="create-user-tab" onclick="showTab('create-user')" 
+                            class="px-4 py-2 font-medium text-gray-500 hover:text-gray-700">
+                        Create User
+                    </button>
+                </div>
+
+                <!-- View Users Content -->
+                <div id="view-users-content" class="tab-content">
+                    <div class="mb-4">
+                        <h4 class="text-lg font-semibold mb-2">Existing Users</h4>
+                        <div id="users-list" class="space-y-3 max-h-96 overflow-y-auto">
+                            <!-- Users will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Create User Content -->
+                <div id="create-user-content" class="tab-content hidden">
+                    <form id="create-user-form" onsubmit="createUser(event)">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Username</label>
+                                <input type="text" id="new-username" required
+                                       class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <p class="text-xs text-gray-500 mt-1">Username must be unique</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Password</label>
+                                <input type="password" id="new-password" required
+                                       class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <div class="mt-6 flex justify-end space-x-3">
+                            <button type="button" onclick="closeModal('user-management-modal')" 
+                                    class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                                Cancel
+                            </button>
+                            <button type="submit" 
+                                    class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600">
+                                <i class="fas fa-user-plus mr-2"></i>Create User
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -245,6 +319,7 @@
     <script>
         let currentIncidents = [];
         let currentFilter = 'all';
+        let currentUsers = [];
 
         // Time formatting functions
         function formatDateTime(dateString) {
@@ -268,28 +343,6 @@
             } catch (error) {
                 console.error('Error formatting date:', error);
                 return 'Date Error';
-            }
-        }
-
-        function formatTime(dateString) {
-            if (!dateString) return 'N/A';
-            
-            try {
-                const date = new Date(dateString);
-                
-                if (isNaN(date.getTime())) {
-                    return 'Invalid Time';
-                }
-                
-                return date.toLocaleString('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: true
-                });
-            } catch (error) {
-                console.error('Error formatting time:', error);
-                return 'Time Error';
             }
         }
 
@@ -334,6 +387,18 @@
                 }
             } catch (error) {
                 console.error('Error loading KB status:', error);
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/auth/admin/users');
+                const data = await response.json();
+                currentUsers = data.users;
+                updateUsersList(data.users);
+            } catch (error) {
+                console.error('Error loading users:', error);
+                alert('Error loading users');
             }
         }
 
@@ -402,6 +467,30 @@
             `).join('');
         }
 
+        function updateUsersList(users) {
+            const usersList = document.getElementById('users-list');
+            
+            if (users.length === 0) {
+                usersList.innerHTML = '<p class="text-gray-500 text-center py-4">No users found</p>';
+                return;
+            }
+            
+            usersList.innerHTML = users.map(user => `
+                <div class="user-card">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-semibold text-gray-800">${user.username}</h4>
+                            <p class="text-sm text-gray-600">ID: ${user.id} | Created: ${new Date(user.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <button onclick="deleteUser(${user.id})" 
+                                class="text-red-600 hover:text-red-800" title="Delete User">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
         function updateFilterInfo(filter, count) {
             const filterInfo = document.getElementById('filter-info');
             const incidentCount = document.getElementById('incident-count');
@@ -418,6 +507,91 @@
             const filter = document.getElementById('status-filter').value;
             currentFilter = filter;
             loadDashboardData();
+        }
+
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('[id$="-tab"]').forEach(tab => {
+                tab.classList.remove('border-blue-500', 'text-blue-600');
+                tab.classList.add('text-gray-500');
+            });
+            
+            // Show selected tab content and activate tab
+            document.getElementById(`${tabName}-content`).classList.remove('hidden');
+            document.getElementById(`${tabName}-tab`).classList.add('border-blue-500', 'text-blue-600');
+            document.getElementById(`${tabName}-tab`).classList.remove('text-gray-500');
+            
+            // Load users if viewing users tab
+            if (tabName === 'view-users') {
+                loadUsers();
+            }
+        }
+
+        function openUserManagementModal() {
+            openModal('user-management-modal');
+            showTab('view-users');
+        }
+
+        async function createUser(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('new-username').value;
+            const password = document.getElementById('new-password').value;
+            
+            try {
+                const response = await fetch('/auth/admin/user/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username, password})
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('User created successfully!');
+                    document.getElementById('new-username').value = '';
+                    document.getElementById('new-password').value = '';
+                    // Refresh users list
+                    loadUsers();
+                    // Switch to view users tab
+                    showTab('view-users');
+                } else {
+                    alert('Error: ' + result.detail);
+                }
+            } catch (error) {
+                console.error('Error creating user:', error);
+                alert('Error creating user');
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/auth/admin/users/${userId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('User deleted successfully!');
+                    // Refresh users list
+                    loadUsers();
+                } else {
+                    alert('Error: ' + result.detail);
+                }
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Error deleting user');
+            }
         }
 
         function viewIncident(incidentId) {
@@ -469,7 +643,7 @@
                         </div>
                     </div>
                     
-                    <div>
+                     <div>
                         <label class="block text-sm font-medium text-gray-700">Solution Steps</label>
                         <textarea id="solution-textarea" rows="6"
                                   class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
@@ -642,6 +816,13 @@
         function refreshData() {
             loadDashboardData();
             loadKBStatus();
+        }
+
+        async function logoutAdmin() {
+            const response = await fetch('/auth/admin/logout', {method: 'POST'});
+            if (response.ok) {
+                window.location.href = '/admin';
+            }
         }
 
         // Close modal when clicking outside
