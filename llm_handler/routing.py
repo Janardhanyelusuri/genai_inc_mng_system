@@ -49,6 +49,7 @@ CRITICAL CLASSIFICATION RULES:
 - User is too vague: "something is wrong", "I have an issue", "computer problem"
 - User asks generic questions about raising tickets without specifics
 - when conversation continuing about past incident or revious incident
+- when giving responses for the past incident must keep none(okay,clarification,querying)
 
 **When to use "inc-status" type:**
 - User provides an incident ID: "check status of INC123", "what's the status of my ticket?"

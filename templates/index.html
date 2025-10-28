@@ -24,6 +24,64 @@
             transform: translateY(-2px);
             transition: all 0.2s ease;
         }
+        
+        /* Incident Status Styling */
+        .incident-status {
+            max-width: 100%;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .status-open {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+        .status-pending {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
+        .status-resolved {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .section-header {
+            font-weight: 600;
+            color: #374151;
+            margin-top: 12px;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        .info-item {
+            margin-bottom: 4px;
+            padding-left: 8px;
+        }
+        .info-label {
+            font-weight: 500;
+            color: #4b5563;
+        }
+        .solution-step {
+            margin-bottom: 6px;
+            padding-left: 12px;
+            position: relative;
+        }
+        .solution-step:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #6b7280;
+        }
+        .incident-id {
+            font-family: monospace;
+            background-color: #f3f4f6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -277,17 +335,25 @@
             }
 
             const messageDiv = document.createElement('div');
-            messageDiv.className = `max-w-xs md:max-w-md rounded-lg p-4 mb-3 ${
+            messageDiv.className = `max-w-full rounded-lg p-4 mb-3 ${
                 sender === 'user' 
-                    ? 'user-message ml-auto bg-blue-600 text-white' 
+                    ? 'user-message ml-auto bg-blue-600 text-white max-w-xs md:max-w-md' 
                     : 'bot-message bg-gray-100 text-gray-800 border border-gray-200'
             }`;
             
             // Add timestamp
             const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             
+            // Format the message content based on sender and content type
+            let messageContent = text;
+            if (sender === 'bot') {
+                messageContent = formatBotResponse(text);
+            } else {
+                messageContent = escapeHtml(text);
+            }
+            
             messageDiv.innerHTML = `
-                <div class="message-content">${escapeHtml(text)}</div>
+                <div class="message-content">${messageContent}</div>
                 <div class="text-xs mt-2 opacity-70 ${sender === 'user' ? 'text-blue-100' : 'text-gray-500'}">
                     ${timestamp} ${sender === 'user' ? '· You' : '· Assistant'}
                 </div>
@@ -295,6 +361,53 @@
             
             chatMessages.appendChild(messageDiv);
             chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function formatBotResponse(text) {
+            if (!text) return text;
+            
+            // Check if this is an incident status response
+            if (text.includes('**Open**') || text.includes('**Pending Info**') || text.includes('**Resolved**') || 
+                text.includes('**User Demand:**') || text.includes('**Collected Information:**') || text.includes('**Solution Steps:**')) {
+                return formatIncidentStatus(text);
+            }
+            
+            // Regular message - just escape HTML
+            return escapeHtml(text);
+        }
+
+        function formatIncidentStatus(text) {
+            let formatted = escapeHtml(text);
+            
+            // Format status badges
+            formatted = formatted.replace(/\*\*Open\*\*/g, '<span class="status-badge status-open">Open</span>');
+            formatted = formatted.replace(/\*\*Pending Info\*\*/g, '<span class="status-badge status-pending">Pending Info</span>');
+            formatted = formatted.replace(/\*\*Resolved\*\*/g, '<span class="status-badge status-resolved">Resolved</span>');
+            
+            // Format section headers
+            formatted = formatted.replace(/\*\*User Demand:\*\*/g, '<div class="section-header">📋 User Demand</div>');
+            formatted = formatted.replace(/\*\*Collected Information:\*\*/g, '<div class="section-header">📊 Collected Information</div>');
+            formatted = formatted.replace(/\*\*Solution Steps:\*\*/g, '<div class="section-header">🛠️ Solution Steps</div>');
+            
+            // Format incident IDs
+            formatted = formatted.replace(/INC\d+/g, '<span class="incident-id">$&</span>');
+            
+            // Format collected information items
+            formatted = formatted.replace(/\* \*\*(.*?):\*\* (.*?)(?=\n\* \*\*|\n\*\*Solution Steps:|\n\*\*User Demand:|$)/gs, 
+                '<div class="info-item"><span class="info-label">$1:</span> $2</div>');
+            
+            // Format solution steps
+            formatted = formatted.replace(/\d+\.\s\*\*(.*?)\*\*/g, '<div class="solution-step"><strong>$1</strong></div>');
+            formatted = formatted.replace(/\d+\.\s([^*].*?)(?=\n\d+\.|\n$)/g, '<div class="solution-step">$1</div>');
+            
+            // Format regular bullet points
+            formatted = formatted.replace(/\n\* /g, '<br>• ');
+            
+            // Add some spacing
+            formatted = formatted.replace(/\n\n/g, '<br><br>');
+            formatted = formatted.replace(/\n/g, '<br>');
+            
+            return `<div class="incident-status">${formatted}</div>`;
         }
 
         function showTypingIndicator() {

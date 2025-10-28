@@ -70,16 +70,24 @@ Last Field: "{last_field}"
 Chat History: {json_dumps_safe(chat_history)}
 
 Instructions:
-1. If any required information is missing, ask ONE clear question at a time.
-2. Update the collected_info with user's response if it matches a required field or user telles the info is corrects.
-3. If the user response is irrelevant, repeat the last_field question politely ,and tell why its not relavent; do NOT update anything in collected info.; 
+1. If any required information is missing, ask ONE clear question politely at a time.
+2. Update the collected_info with user's response if it matches a required field or user tells the info is correct.
+3. If the user response is irrelevant, repeat the question politely with telling why its not relavent do NOT update anything in collected info look into chat history to understand intent.
+
+4. **LOOP DETECTION**: If the user provides the same irrelevant response 2+ times in chat history:
+   - Stop repeating the same question
+   - Ask if they need help understanding the question or want to report a different issue
+   - Consider suggesting to start over if communication is failing
+
 5. If the user wants to start over, quit, clear, or raise a new incident:
    - Ask: "Would you like to keep the current ticket data or ignore it and start fresh?"
    - Include "action" in JSON: "none"/"keep"/"ignore"
    - "keep": means you are storing the data but ending the current ticket
    - "ignore": ignoring the data and ending the current ticket
+   
 6. Always analyze chat history to maintain context; never invent facts beyond the chat.
-
+7. when all the information is collected respond telling userdemand, incident id and status 
+   
 Respond strictly in JSON:
 {{
   "last_field": "<question or final confirmation>",
@@ -88,8 +96,7 @@ Respond strictly in JSON:
   "collected_info": {{
      "<field>": "<user_answer>"
   }}
-}}
-"""
+}}"""
 
         response_text = llm.invoke(prompt)
         data = safe_parse_json(response_text, default={
