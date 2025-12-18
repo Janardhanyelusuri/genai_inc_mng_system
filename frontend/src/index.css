@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom styles */
+.chat-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.user-message {
+  background-color: #3b82f6;
+  color: white;
+  margin-left: auto;
+}
+
+.bot-message {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.quick-action:hover {
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+.status-open {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.status-pending {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-resolved {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.section-header {
+  font-weight: 600;
+  color: #374151;
+  margin-top: 12px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+
+.info-item {
+  margin-bottom: 4px;
+  padding-left: 8px;
+}
+
+.info-label {
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.solution-step {
+  margin-bottom: 6px;
+  padding-left: 12px;
+  position: relative;
+}
+
+.solution-step:before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: #6b7280;
+}
+
+.incident-id {
+  font-family: monospace;
+  background-color: #f3f4f6;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.card-hover:hover {
+  transform: translateY(-5px);
+  transition: all 0.3s ease;
+}
+
+.user-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: white;
+}
